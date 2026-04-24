@@ -1,0 +1,75 @@
+import React, { useState } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
+
+export default function AquariumApp() {
+  const [data, setData] = useState([]);
+  const [form, setForm] = useState({ NO2: "", NO3: "", NH4: "", TDS: "", temp: "" });
+
+  const addEntry = () => {
+    const entry = {
+      ...form,
+      date: new Date().toLocaleDateString()
+    };
+    setData([...data, entry]);
+    setForm({ NO2: "", NO3: "", NH4: "", TDS: "", temp: "" });
+  };
+
+  const getStatus = (value, type) => {
+    const v = parseFloat(value);
+    if (type === "NO2" || type === "NH4") return v === 0 ? "🟢" : "🔴";
+    if (type === "NO3") return v < 20 ? "🟢" : v < 30 ? "🟡" : "🔴";
+    if (type === "TDS") return v >= 150 && v <= 250 ? "🟢" : "🟡";
+    if (type === "temp") return v <= 24 ? "🟢" : v <= 26 ? "🟡" : "🔴";
+  };
+
+  return (
+    <div className="p-4 grid gap-4">
+      <Card>
+        <CardContent className="p-4">
+          <h2 className="text-xl font-bold">Neue Messung</h2>
+          <div className="grid grid-cols-2 gap-2 mt-2">
+            {Object.keys(form).map((key) => (
+              <Input
+                key={key}
+                placeholder={key}
+                value={form[key]}
+                onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+              />
+            ))}
+          </div>
+          <Button className="mt-3" onClick={addEntry}>Speichern</Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="p-4">
+          <h2 className="text-xl font-bold">Letzte Werte</h2>
+          {data.slice(-1).map((d, i) => (
+            <div key={i} className="grid grid-cols-5 mt-2">
+              {Object.keys(form).map((k) => (
+                <div key={k}>{k}: {d[k]} {getStatus(d[k], k)}</div>
+              ))}
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="p-4">
+          <h2 className="text-xl font-bold">NO3 Verlauf</h2>
+          <ResponsiveContainer width="100%" height={200}>
+            <LineChart data={data}>
+              <XAxis dataKey="date" />
+              <YAxis />
+              <Tooltip />
+              <Line type="monotone" dataKey="NO3" />
+            </LineChart>
+          </ResponsiveContainer>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
